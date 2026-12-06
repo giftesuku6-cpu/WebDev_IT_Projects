@@ -25,12 +25,15 @@ than opened as a `file://` URL.
 
 ### Movie Search setup
 
-Get a free OMDb key at <https://www.omdbapi.com/apikey.aspx> (it is emailed to you),
-then either:
+A free OMDb key is already filled in at `Movie_Search_Application/movie-config.js`,
+so the app works straight away (free keys allow 1,000 requests a day).
 
-- paste it into `Movie_Search_Application/movie-config.js`, or
-- leave that file empty and paste the key when the app asks — it is remembered in
-  the browser.
+To use your own key, get one at <https://www.omdbapi.com/apikey.aspx> (it is emailed
+to you), then either:
+
+- replace the key in `Movie_Search_Application/movie-config.js`, or
+- empty that file and paste the key when the app asks — it is remembered in the
+  browser.
 
 ## Project structure
 
