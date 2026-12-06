@@ -156,8 +156,9 @@
 
     var id = ++state.requestId;
 
-    fetchJson({ s: query, type: 'movie' })
-      .then(function (data) {
+    (async function () {
+      try {
+        var data = await fetchJson({ s: query, type: 'movie' });
         if (id !== state.requestId) return;
 
         if (data.Response === 'False' || !Array.isArray(data.Search) || !data.Search.length) {
@@ -170,15 +171,14 @@
         renderResults(state.results, query);
         showView('results');
         enrichScores(state.results, id);
-      })
-      .catch(function (err) {
+      } catch (err) {
         if (id !== state.requestId) return;
         els.errorReason.textContent = err.message || 'Could not reach the movie database.';
         showView('error');
-      })
-      .finally(function () {
+      } finally {
         if (id === state.requestId) setBusy(false);
-      });
+      }
+    })();
   }
 
   function setBusy(busy) {
@@ -186,24 +186,27 @@
     els.input.disabled = busy;
   }
 
-  function fetchJson(params) {
+  async function fetchJson(params) {
     var key = getApiKey();
-    if (!key) return Promise.reject(new Error('No API key is configured.'));
+    if (!key) throw new Error('No API key is configured.');
 
     var url = API_BASE + '?apikey=' + encodeURIComponent(key);
     Object.keys(params).forEach(function (name) {
       url += '&' + name + '=' + encodeURIComponent(params[name]);
     });
 
-    return fetch(url)
-      .then(function (response) {
-        if (!response.ok) throw new Error('The movie database returned an error (' + response.status + ').');
-        return response.json();
-      })
-      .catch(function (err) {
-        if (err instanceof TypeError) throw new Error('Network error — check your connection and try again.');
-        throw err;
-      });
+    try {
+      var response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('The movie database returned an error (' + response.status + ').');
+      }
+      return await response.json();
+    } catch (err) {
+      if (err instanceof TypeError) {
+        throw new Error('Network error — check your connection and try again.');
+      }
+      throw err;
+    }
   }
 
   function friendlyError(message, query) {
@@ -225,12 +228,13 @@
   // The search endpoint omits scores, so each title's detail is fetched in
   // parallel and the score chip is filled in when it arrives.
   function enrichScores(movies, id) {
-    var jobs = movies.map(function (movie) {
-      return fetchJson({ i: movie.imdbID })
-        .then(function (data) {
-          return data && data.Response !== 'False' ? data : null;
-        })
-        .catch(function () { return null; });
+    var jobs = movies.map(async function (movie) {
+      try {
+        var data = await fetchJson({ i: movie.imdbID });
+        return data && data.Response !== 'False' ? data : null;
+      } catch (err) {
+        return null;
+      }
     });
 
     Promise.all(jobs).then(function (details) {
@@ -294,19 +298,20 @@
     var id = ++state.requestId;
     showView('loading');
 
-    fetchJson({ i: imdbID, plot: 'full' })
-      .then(function (data) {
+    (async function () {
+      try {
+        var data = await fetchJson({ i: imdbID, plot: 'full' });
         if (id !== state.requestId) return;
         if (data.Response === 'False') throw new Error(data.Error || 'Could not load that movie.');
         state.detail = data;
         renderDetails(data);
         showView('details');
-      })
-      .catch(function (err) {
+      } catch (err) {
         if (id !== state.requestId) return;
         els.errorReason.textContent = err.message || 'Could not load those details.';
         showView('error');
-      });
+      }
+    })();
   }
 
   function renderDetails(movie) {
