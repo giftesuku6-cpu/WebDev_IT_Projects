@@ -1,444 +1,532 @@
+/* ============================================================
+   CineSearch — movie search logic
+   Views: home → results → details, plus favorites.
+   Data: OMDb API (search + per-title detail).
+   ============================================================ */
+
 (function () {
   'use strict';
 
-  var FAV_KEY = 'movie-favourites:v1';
-  var KEY_STORE = 'omdb-api-key';
   var API_BASE = 'https://www.omdbapi.com/';
+  var KEY_STORE = 'cinesearch:api-key';
+  var FAV_STORE = 'cinesearch:favorites';
+  var QUERY_STORE = 'cinesearch:recent';
+
+  var views = {
+    home: document.getElementById('home'),
+    loading: document.getElementById('loading'),
+    results: document.getElementById('results'),
+    details: document.getElementById('details'),
+    favorites: document.getElementById('favorites'),
+    notfound: document.getElementById('notfound'),
+    error: document.getElementById('error')
+  };
 
   var els = {
     form: document.getElementById('searchForm'),
     input: document.getElementById('searchInput'),
-    button: document.getElementById('searchBtn'),
-    quickTags: document.getElementById('quickTags'),
-    idle: document.getElementById('stateIdle'),
-    loading: document.getElementById('stateLoading'),
-    notFound: document.getElementById('stateNotFound'),
-    notFoundReason: document.getElementById('notFoundReason'),
-    error: document.getElementById('stateError'),
-    errorReason: document.getElementById('errorReason'),
-    retry: document.getElementById('retryBtn'),
-    detail: document.getElementById('detailPanel'),
+    searchBtn: document.getElementById('searchBtn'),
+    genreChips: document.getElementById('genreChips'),
+    recentChips: document.getElementById('recentChips'),
+    grid: document.getElementById('movieGrid'),
+    resultsMeta: document.getElementById('resultsMeta'),
+    resultsBack: document.getElementById('resultsBack'),
+    detailBack: document.getElementById('detailBack'),
     detailPoster: document.getElementById('detailPoster'),
     detailTitle: document.getElementById('detailTitle'),
-    detailYear: document.getElementById('detailYear'),
-    detailRating: document.getElementById('detailRating'),
-    detailRuntime: document.getElementById('detailRuntime'),
-    detailGenre: document.getElementById('detailGenre'),
+    detailSubtitle: document.getElementById('detailSubtitle'),
+    detailGenres: document.getElementById('detailGenres'),
     detailPlot: document.getElementById('detailPlot'),
-    detailDirector: document.getElementById('detailDirector'),
+    detailFacts: document.getElementById('detailFacts'),
     detailCast: document.getElementById('detailCast'),
+    detailScore: document.getElementById('detailScore'),
     detailFav: document.getElementById('detailFav'),
-    detailClose: document.getElementById('detailClose'),
-    results: document.getElementById('resultsPanel'),
-    resultsTitle: document.getElementById('resultsTitle'),
-    resultsCount: document.getElementById('resultsCount'),
-    grid: document.getElementById('movieGrid'),
-    favSection: document.getElementById('favSection'),
-    favEmpty: document.getElementById('favEmpty'),
-    favGrid: document.getElementById('favGrid'),
-    favCount: document.getElementById('favCount')
+    favoritesGrid: document.getElementById('favoritesGrid'),
+    favoritesMeta: document.getElementById('favoritesMeta'),
+    favoritesEmpty: document.getElementById('favoritesEmpty'),
+    favoritesBack: document.getElementById('favoritesBack'),
+    favoritesDiscover: document.getElementById('favoritesDiscover'),
+    notFoundReason: document.getElementById('notFoundReason'),
+    notFoundBack: document.getElementById('notFoundBack'),
+    errorReason: document.getElementById('errorReason'),
+    retryBtn: document.getElementById('retryBtn'),
+    navLinks: document.querySelectorAll('.nav-link')
   };
 
-  var favourites = loadFavourites();
-  var lastQuery = '';
-  var selected = null; // full detail of the movie open in the panel
-  var requestId = 0;
+  var state = {
+    view: 'home',
+    query: '',
+    results: [],
+    detail: null,
+    requestId: 0,
+    favorites: loadFavorites()
+  };
 
-  /* ---------- API key ---------- */
+  /* ---------------- Storage helpers ---------------- */
 
-  function getApiKey() {
-    var configured = (window.MOVIE_CONFIG && window.MOVIE_CONFIG.omdbApiKey || '').trim();
-    if (configured) return configured;
+  function readStore(key, fallback) {
     try {
-      return (localStorage.getItem(KEY_STORE) || '').trim();
+      var raw = window.localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
     } catch (err) {
-      return '';
+      return fallback;
     }
   }
 
-  function promptForKey() {
-    showState('error');
-    els.errorReason.textContent = 'This app needs a free OMDb API key. Enter one to start searching.';
-    if (els.retry) {
-      els.retry.textContent = 'Enter API key';
-      els.retry.onclick = function () {
-        var key = window.prompt('Paste your OMDb API key (free from omdbapi.com/apikey.aspx):');
-        if (key && key.trim()) {
-          try { localStorage.setItem(KEY_STORE, key.trim()); } catch (err) { /* private mode */ }
-          els.retry.textContent = 'Try again';
-          els.retry.onclick = retryLast;
-          showState('idle');
-        }
-      };
-    }
-  }
-
-  /* ---------- State machine ---------- */
-
-  function showState(name) {
-    ['idle', 'loading', 'notFound', 'error', 'results'].forEach(function (key) {
-      els[key].classList.toggle('hidden', key !== name);
-    });
-  }
-
-  function showDetail(open) {
-    els.detail.classList.toggle('hidden', !open);
-  }
-
-  /* ---------- Search ---------- */
-
-  els.form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var query = els.input.value.trim();
-    if (!query) {
-      els.input.focus();
-      return;
-    }
-    lastQuery = query;
-    runSearch(query);
-  });
-
-  els.quickTags.addEventListener('click', function (event) {
-    var button = event.target.closest('button[data-query]');
-    if (!button) return;
-    els.input.value = button.getAttribute('data-query');
-    lastQuery = els.input.value;
-    runSearch(lastQuery);
-  });
-
-  function retryLast() {
-    if (lastQuery) runSearch(lastQuery);
-    else showState('idle');
-  }
-
-  if (els.retry) els.retry.addEventListener('click', retryLast);
-
-  async function runSearch(query) {
-    var key = getApiKey();
-    if (!key) {
-      promptForKey();
-      return;
-    }
-
-    var id = ++requestId;
-    showState('loading');
-    showDetail(false);
-    setBusy(true);
-    els.resultsTitle.textContent = 'Results for “' + query + '”';
-
+  function writeStore(key, value) {
     try {
-      var data = await fetchJson(API_BASE + '?apikey=' + encodeURIComponent(key) +
-        '&s=' + encodeURIComponent(query) + '&type=movie');
-      if (id !== requestId) return; // a newer search won
-
-      if (data.Response === 'False') {
-        els.notFoundReason.textContent = friendlyMessage(data.Error, query);
-        showState('notFound');
-        return;
-      }
-
-      var movies = (data.Search || []).filter(function (m) { return m && m.imdbID; });
-      if (!movies.length) {
-        els.notFoundReason.textContent = 'No movies matched “' + query + '”. Try a different title.';
-        showState('notFound');
-        return;
-      }
-
-      renderResults(movies);
-      showState('results');
-      enrichRatings(movies, id);
+      window.localStorage.setItem(key, JSON.stringify(value));
     } catch (err) {
-      if (id !== requestId) return;
-      els.errorReason.textContent = err && err.message
-        ? err.message
-        : 'Could not reach the movie database. Check your connection and try again.';
-      showState('error');
-    } finally {
-      if (id === requestId) setBusy(false);
+      /* storage unavailable — state lives for this session only */
     }
   }
 
-  function setBusy(busy) {
-    els.button.disabled = busy;
-    els.button.textContent = busy ? 'Searching…' : 'Search';
+  function loadFavorites() {
+    var saved = readStore(FAV_STORE, []);
+    return Array.isArray(saved) ? saved.filter(function (m) { return m && m.imdbID; }) : [];
   }
 
-  async function fetchJson(url) {
-    var response;
-    try {
-      response = await fetch(url);
-    } catch (err) {
-      throw new Error('Network error — check your connection and try again.');
-    }
-
-    if (!response.ok) {
-      if (response.status === 401) throw new Error('That API key was rejected. Check it and try again.');
-      throw new Error('The movie database returned an error (' + response.status + ').');
-    }
-
-    try {
-      return await response.json();
-    } catch (err) {
-      throw new Error('The movie database sent an unreadable response.');
-    }
+  function isFavorite(imdbID) {
+    return state.favorites.some(function (m) { return m.imdbID === imdbID; });
   }
 
-  function friendlyMessage(error, query) {
-    if (!error) return 'No movies matched “' + query + '”.';
-    if (/too many results/i.test(error)) {
-      return 'That search was too broad. Add more of the title to narrow it down.';
-    }
-    if (/invalid api key/i.test(error)) {
-      return 'The OMDb API key is invalid. Replace it in movie-config.js or clear the saved key.';
-    }
-    if (/movie not found/i.test(error)) {
-      return 'No movie called “' + query + '” was found. Check the spelling.';
-    }
-    return error;
-  }
-
-  /* ---------- Results grid ---------- */
-
-  function renderResults(movies) {
-    els.resultsCount.textContent = movies.length + ' title' + (movies.length === 1 ? '' : 's') + ' found';
-    els.grid.innerHTML = movies.map(cardHtml).join('');
-    watchPosters(els.grid);
-  }
-
-  // OMDb's search endpoint omits ratings, so fetch each result's details in
-  // parallel and patch them in when they arrive.
-  async function enrichRatings(movies, id) {
-    var key = getApiKey();
-    var settled = await Promise.allSettled(movies.map(function (movie) {
-      return fetchJson(API_BASE + '?apikey=' + encodeURIComponent(key) +
-        '&i=' + encodeURIComponent(movie.imdbID ));
-    }));
-    if (id !== requestId) return; // a newer search replaced this one
-
-    settled.forEach(function (result, index) {
-      if (result.status !== 'fulfilled') return;
-      var data = result.value;
-      if (!data || data.Response === 'False') return;
-      var rating = data.imdbRating && data.imdbRating !== 'N/A' ? data.imdbRating : '';
-      if (!rating) return;
-      var card = findCard(els.grid, movies[index].imdbID);
-      var badge = card && card.querySelector('.rating-badge');
-      if (!badge) return;
-      badge.textContent = '\u2605 ' + rating;
-      badge.classList.remove('hidden');
-    });
-  }
-
-  function findCard(container, imdbId) {
-    var cards = container.querySelectorAll('.movie-card');
-    for (var i = 0; i < cards.length; i += 1) {
-      if (cards[i].getAttribute('data-id') === imdbId) return cards[i];
-    }
-    return null;
-  }
-
-  function watchPosters(container) {
-    Array.prototype.forEach.call(container.querySelectorAll('.movie-poster img'), function (img) {
-      img.addEventListener('error', function () {
-        var holder = img.parentNode;
-        img.remove();
-        if (!holder.querySelector('.no-poster')) {
-          var fallback = document.createElement('span');
-          fallback.className = 'no-poster';
-          fallback.textContent = 'No poster available';
-          holder.appendChild(fallback);
-        }
-      });
-    });
-  }
-
-  function cardHtml(movie) {
-    var rating = movie.imdbRating && movie.imdbRating !== 'N/A' ? movie.imdbRating : null;
-    var fav = isFavourite(movie.imdbID);
-    var poster = posterUrl(movie.Poster);
-
-    return '<button type="button" class="movie-card" data-id="' + escapeAttr(movie.imdbID) + '" ' +
-      'aria-label="Show details for ' + escapeAttr(movie.Title) + '">' +
-        '<span class="movie-poster">' +
-          (poster
-            ? '<img src="' + escapeAttr(poster) + '" alt="Poster for ' + escapeAttr(movie.Title) + '" loading="lazy">'
-            : '<span class="no-poster">No poster available</span>') +
-          '<span class="rating-badge' + (rating ? '' : ' hidden') + '">' +
-            (rating ? '\u2605 ' + escapeHtml(rating) : '') + '</span>' +
-          '<span class="fav-toggle' + (fav ? ' is-fav' : '') + '" role="presentation" aria-hidden="true">' + (fav ? '\u2665' : '\u2661') + '</span>' +
-        '</span>' +
-        '<span class="movie-meta">' +
-          '<span class="movie-title">' + escapeHtml(movie.Title) + '</span>' +
-          '<span class="movie-year">' + escapeHtml(movie.Year || '\u2014') + '</span>' +
-        '</span>' +
-      '</button>';
-  }
-
-  els.grid.addEventListener('click', function (event) {
-    var card = event.target.closest('.movie-card');
-    if (!card) return;
-    loadDetail(card.getAttribute('data-id'));
-  });
-
-  els.favGrid.addEventListener('click', function (event) {
-    var card = event.target.closest('.movie-card');
-    if (!card) return;
-    loadDetail(card.getAttribute('data-id'));
-  });
-
-  /* ---------- Detail ---------- */
-
-  async function loadDetail(imdbId) {
-    if (!imdbId) return;
-    var key = getApiKey();
-    if (!key) { promptForKey(); return; }
-
-    showDetail(true);
-    els.detailTitle.textContent = 'Loading…';
-    els.detailPlot.textContent = '';
-    els.detailPoster.innerHTML = '';
-    els.detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    try {
-      var data = await fetchJson(API_BASE + '?apikey=' + encodeURIComponent(key) +
-        '&i=' + encodeURIComponent(imdbId) + '&plot=full');
-      if (data.Response === 'False') throw new Error(data.Error || 'Could not load that movie.');
-      selected = data;
-      renderDetail(data);
-    } catch (err) {
-      els.detailTitle.textContent = 'Could not load details';
-      els.detailPlot.textContent = err.message || 'Please try again.';
-      els.detailFav.classList.add('hidden');
-    }
-  }
-
-  function renderDetail(movie) {
-    var poster = posterUrl(movie.Poster);
-    els.detailPoster.innerHTML = poster
-      ? '<img src="' + escapeAttr(poster) + '" alt="Poster for ' + escapeAttr(movie.Title) + '">'
-      : '<div class="no-poster">No poster available</div>';
-    if (poster) watchPosters(els.detailPoster);
-
-    els.detailTitle.textContent = movie.Title || '—';
-    els.detailYear.textContent = movie.Year || '—';
-    els.detailRating.textContent = movie.imdbRating && movie.imdbRating !== 'N/A' ? '★ ' + movie.imdbRating + '/10' : 'Not rated';
-    els.detailRuntime.textContent = movie.Runtime && movie.Runtime !== 'N/A' ? movie.Runtime : '—';
-    els.detailGenre.textContent = movie.Genre && movie.Genre !== 'N/A' ? movie.Genre : '—';
-    els.detailPlot.textContent = movie.Plot && movie.Plot !== 'N/A' ? movie.Plot : 'No plot summary available.';
-    els.detailDirector.textContent = 'Director: ' + (movie.Director && movie.Director !== 'N/A' ? movie.Director : '—');
-    els.detailCast.textContent = 'Cast: ' + (movie.Actors && movie.Actors !== 'N/A' ? movie.Actors : '—');
-
-    els.detailFav.classList.remove('hidden');
-    syncFavButton();
-  }
-
-  els.detailClose.addEventListener('click', function () {
-    showDetail(false);
-    selected = null;
-  });
-
-  /* ---------- Favourites ---------- */
-
-  function loadFavourites() {
-    try {
-      var raw = localStorage.getItem(FAV_KEY);
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter(function (m) { return m && m.imdbID && m.Title; });
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function saveFavourites() {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify(favourites));
-    } catch (err) {
-      /* storage unavailable — favourites stay for this session only */
-    }
-  }
-
-  function isFavourite(id) {
-    return favourites.some(function (m) { return m.imdbID === id; });
-  }
-
-  function toggleFavourite(movie) {
+  function toggleFavorite(movie) {
     if (!movie || !movie.imdbID) return;
-    if (isFavourite(movie.imdbID)) {
-      favourites = favourites.filter(function (m) { return m.imdbID !== movie.imdbID; });
+    if (isFavorite(movie.imdbID)) {
+      state.favorites = state.favorites.filter(function (m) { return m.imdbID !== movie.imdbID; });
     } else {
-      favourites.unshift({
+      state.favorites.unshift({
         imdbID: movie.imdbID,
         Title: movie.Title,
         Year: movie.Year,
         Poster: movie.Poster,
-        imdbRating: movie.imdbRating
+        imdbRating: movie.imdbRating,
+        Genre: movie.Genre,
+        Plot: movie.Plot
       });
     }
-    saveFavourites();
-    renderFavourites();
-    refreshCards();
-    syncFavButton();
+    writeStore(FAV_STORE, state.favorites);
+    syncFavoriteButtons();
+    if (state.view === 'favorites') renderFavorites();
   }
 
-  function syncFavButton() {
-    if (!selected) return;
-    var fav = isFavourite(selected.imdbID);
-    els.detailFav.textContent = fav ? '♥ Saved to favourites' : '♡ Save to favourites';
-    els.detailFav.classList.toggle('is-fav', fav);
+  /* ---------------- API key ---------------- */
+
+  function getApiKey() {
+    var configured = (window.MOVIE_CONFIG && window.MOVIE_CONFIG.omdbApiKey || '').trim();
+    if (configured) return configured;
+    var stored = readStore(KEY_STORE, '');
+    return typeof stored === 'string' ? stored.trim() : '';
   }
 
-  els.detailFav.addEventListener('click', function () {
-    if (selected) toggleFavourite(selected);
-  });
+  function askForKey() {
+    var key = window.prompt('This app needs a free OMDb API key.\nGet one at omdbapi.com/apikey.aspx and paste it here:');
+    if (key && key.trim()) {
+      writeStore(KEY_STORE, key.trim());
+      return true;
+    }
+    return false;
+  }
 
-  function refreshCards() {
-    Array.prototype.forEach.call(els.grid.querySelectorAll('.movie-card'), function (card) {
-      var badge = card.querySelector('.fav-toggle');
-      if (!badge) return;
-      var fav = isFavourite(card.getAttribute('data-id'));
-      badge.textContent = fav ? '♥' : '♡';
-      badge.classList.toggle('is-fav', fav);
+  /* ---------------- View routing ---------------- */
+
+  function showView(name) {
+    Object.keys(views).forEach(function (key) {
+      views[key].classList.toggle('hidden', key !== name);
+    });
+    state.view = name;
+    var onHome = name === 'home';
+    els.navLinks.forEach(function (link) {
+      link.classList.toggle('active', link.getAttribute('data-view') === (onHome ? 'home' : name === 'favorites' ? 'favorites' : ''));
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------------- Search ---------------- */
+
+  function runSearch(query) {
+    query = (query || '').trim();
+    if (!query) { els.input.focus(); return; }
+    if (!getApiKey() && !askForKey()) return;
+
+    state.query = query;
+    saveRecentQuery(query);
+    showView('loading');
+    setBusy(true);
+
+    var id = ++state.requestId;
+
+    fetchJson({ s: query, type: 'movie' })
+      .then(function (data) {
+        if (id !== state.requestId) return;
+
+        if (data.Response === 'False' || !Array.isArray(data.Search) || !data.Search.length) {
+          els.notFoundReason.textContent = friendlyError(data.Error, query);
+          showView('notfound');
+          return;
+        }
+
+        state.results = data.Search.filter(function (m) { return m && m.imdbID; });
+        renderResults(state.results, query);
+        showView('results');
+        enrichScores(state.results, id);
+      })
+      .catch(function (err) {
+        if (id !== state.requestId) return;
+        els.errorReason.textContent = err.message || 'Could not reach the movie database.';
+        showView('error');
+      })
+      .finally(function () {
+        if (id === state.requestId) setBusy(false);
+      });
+  }
+
+  function setBusy(busy) {
+    els.searchBtn.disabled = busy;
+    els.input.disabled = busy;
+  }
+
+  function fetchJson(params) {
+    var key = getApiKey();
+    if (!key) return Promise.reject(new Error('No API key is configured.'));
+
+    var url = API_BASE + '?apikey=' + encodeURIComponent(key);
+    Object.keys(params).forEach(function (name) {
+      url += '&' + name + '=' + encodeURIComponent(params[name]);
+    });
+
+    return fetch(url)
+      .then(function (response) {
+        if (!response.ok) throw new Error('The movie database returned an error (' + response.status + ').');
+        return response.json();
+      })
+      .catch(function (err) {
+        if (err instanceof TypeError) throw new Error('Network error — check your connection and try again.');
+        throw err;
+      });
+  }
+
+  function friendlyError(message, query) {
+    if (!message) return 'No movies matched “' + query + '”. Try a different title.';
+    if (/too many results/i.test(message)) return 'That search was too broad — add more of the title.';
+    if (/invalid api key/i.test(message)) return 'The OMDb API key was rejected. Replace it in movie-config.js.';
+    if (/movie not found/i.test(message)) return 'No movie called “' + query + '” was found.';
+    return message;
+  }
+
+  /* ---------------- Results ---------------- */
+
+  function renderResults(movies, query) {
+    els.resultsMeta.textContent = movies.length + ' result' + (movies.length === 1 ? '' : 's') + ' for “' + query + '”';
+    els.grid.innerHTML = movies.map(function (movie) { return cardMarkup(movie); }).join('');
+    bindPosterFallbacks(els.grid);
+  }
+
+  // The search endpoint omits scores, so each title's detail is fetched in
+  // parallel and the score chip is filled in when it arrives.
+  function enrichScores(movies, id) {
+    var jobs = movies.map(function (movie) {
+      return fetchJson({ i: movie.imdbID })
+        .then(function (data) {
+          return data && data.Response !== 'False' ? data : null;
+        })
+        .catch(function () { return null; });
+    });
+
+    Promise.all(jobs).then(function (details) {
+      if (id !== state.requestId) return;
+      details.forEach(function (detail, index) {
+        if (!detail) return;
+        var movie = movies[index];
+        movie.imdbRating = detail.imdbRating;
+        movie.Genre = detail.Genre;
+        movie.Plot = detail.Plot;
+        var card = els.grid.querySelector('[data-id="' + cssEscape(movie.imdbID) + '"]');
+        if (!card) return;
+        var chip = card.querySelector('.movie-score');
+        var rating = validScore(detail.imdbRating);
+        if (chip && rating) {
+          chip.innerHTML = starSvg() + escapeHtml(rating);
+          chip.classList.remove('hidden');
+        }
+        var desc = card.querySelector('.movie-description');
+        if (desc && detail.Plot && detail.Plot !== 'N/A') desc.textContent = detail.Plot;
+      });
     });
   }
 
-  function renderFavourites() {
-    els.favCount.textContent = favourites.length + ' saved';
-    if (!favourites.length) {
-      els.favGrid.classList.add('hidden');
-      els.favEmpty.classList.remove('hidden');
-      els.favGrid.innerHTML = '';
-      return;
-    }
-    els.favEmpty.classList.add('hidden');
-    els.favGrid.classList.remove('hidden');
-    els.favGrid.innerHTML = favourites.map(cardHtml).join('');
-    watchPosters(els.favGrid);
+  function cardMarkup(movie) {
+    var poster = validPoster(movie.Poster);
+    var rating = validScore(movie.imdbRating);
+    var saved = isFavorite(movie.imdbID);
+
+    return '' +
+      '<article class="movie-card" data-id="' + escapeAttr(movie.imdbID) + '">' +
+        '<button class="movie-poster" type="button" data-action="open" aria-label="Open ' + escapeAttr(movie.Title) + '">' +
+          (poster
+            ? '<img src="' + escapeAttr(poster) + '" alt="Poster for ' + escapeAttr(movie.Title) + '" loading="lazy">'
+            : '<span class="poster-fallback">No poster</span>') +
+          '<span class="movie-score' + (rating ? '' : ' hidden') + '">' + (rating ? starSvg() + escapeHtml(rating) : '') + '</span>' +
+          '<span class="favorite-toggle' + (saved ? ' favorite-active' : '') + '" role="button" tabindex="0" ' +
+            'data-action="favorite" aria-label="' + (saved ? 'Remove from' : 'Add to') + ' favorites" aria-pressed="' + saved + '">' +
+            (saved ? '\u2665' : '\u2661') +
+          '</span>' +
+        '</button>' +
+        '<div class="movie-card-body">' +
+          '<h3 class="movie-title">' + escapeHtml(movie.Title) + '</h3>' +
+          '<div class="movie-card-meta"><span>' + escapeHtml(movie.Year || '\u2014') + '</span>' +
+            '<span>' + escapeHtml(movie.Type || 'movie') + '</span></div>' +
+          '<p class="movie-description">' + escapeHtml(shortPlot(movie.Plot)) + '</p>' +
+        '</div>' +
+      '</article>';
   }
 
-  /* ---------- Helpers ---------- */
+  function shortPlot(plot) {
+    return plot && plot !== 'N/A' ? plot : 'Open for the full plot, cast and rating.';
+  }
 
-  function posterUrl(url) {
+  /* ---------------- Details ---------------- */
+
+  function openDetails(imdbID) {
+    if (!imdbID) return;
+    if (!getApiKey() && !askForKey()) return;
+
+    var id = ++state.requestId;
+    showView('loading');
+
+    fetchJson({ i: imdbID, plot: 'full' })
+      .then(function (data) {
+        if (id !== state.requestId) return;
+        if (data.Response === 'False') throw new Error(data.Error || 'Could not load that movie.');
+        state.detail = data;
+        renderDetails(data);
+        showView('details');
+      })
+      .catch(function (err) {
+        if (id !== state.requestId) return;
+        els.errorReason.textContent = err.message || 'Could not load those details.';
+        showView('error');
+      });
+  }
+
+  function renderDetails(movie) {
+    var poster = validPoster(movie.Poster);
+    els.detailPoster.innerHTML = poster
+      ? '<img src="' + escapeAttr(poster) + '" alt="Poster for ' + escapeAttr(movie.Title) + '">'
+      : '<div class="poster-fallback">No poster available</div>';
+
+    els.detailTitle.textContent = movie.Title || '—';
+    els.detailSubtitle.textContent = [movie.Year, movie.Rated, movie.Runtime]
+      .filter(function (v) { return v && v !== 'N/A'; }).join(' · ') || '—';
+
+    var genres = splitList(movie.Genre);
+    els.detailGenres.innerHTML = genres.length
+      ? genres.map(function (g) { return '<span>' + escapeHtml(g) + '</span>'; }).join('')
+      : '<span>Uncategorised</span>';
+
+    els.detailPlot.textContent = movie.Plot && movie.Plot !== 'N/A' ? movie.Plot : 'No plot summary available.';
+
+    var facts = [
+      ['Director', movie.Director],
+      ['Released', movie.Released],
+      ['Language', movie.Language],
+      ['Country', movie.Country],
+      ['Awards', movie.Awards],
+      ['Box Office', movie.BoxOffice]
+    ];
+    els.detailFacts.innerHTML = facts
+      .filter(function (pair) { return pair[1] && pair[1] !== 'N/A'; })
+      .map(function (pair) {
+        return '<dl class="detail-fact"><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></dl>';
+      })
+      .join('');
+
+    var cast = splitList(movie.Actors);
+    els.detailCast.innerHTML = cast.length
+      ? cast.map(function (name) { return '<span>' + escapeHtml(name) + '</span>'; }).join('')
+      : '<span>Cast not listed</span>';
+
+    var rating = validScore(movie.imdbRating);
+    els.detailScore.innerHTML = rating ? starSvg() + escapeHtml(rating + ' / 10') : 'Not rated';
+
+    syncFavoriteButtons();
+  }
+
+  function syncFavoriteButtons() {
+    if (!state.detail) return;
+    var saved = isFavorite(state.detail.imdbID);
+    els.detailFav.textContent = saved ? '\u2665 Remove from favorites' : '\u2661 Add to favorites';
+    els.detailFav.classList.toggle('is-saved', saved);
+
+    els.grid.querySelectorAll('.movie-card').forEach(function (card) {
+      var toggle = card.querySelector('.favorite-toggle');
+      if (!toggle) return;
+      var fav = isFavorite(card.getAttribute('data-id'));
+      toggle.textContent = fav ? '\u2665' : '\u2661';
+      toggle.classList.toggle('favorite-active', fav);
+      toggle.setAttribute('aria-pressed', String(fav));
+      toggle.setAttribute('aria-label', (fav ? 'Remove from' : 'Add to') + ' favorites');
+    });
+  }
+
+  /* ---------------- Favorites ---------------- */
+
+  function renderFavorites() {
+    els.favoritesMeta.textContent = state.favorites.length + ' saved movie' + (state.favorites.length === 1 ? '' : 's');
+    if (!state.favorites.length) {
+      els.favoritesGrid.classList.add('hidden');
+      els.favoritesEmpty.classList.remove('hidden');
+      els.favoritesGrid.innerHTML = '';
+      return;
+    }
+    els.favoritesEmpty.classList.add('hidden');
+    els.favoritesGrid.classList.remove('hidden');
+    els.favoritesGrid.innerHTML = state.favorites.map(function (movie) { return cardMarkup(movie); }).join('');
+    bindPosterFallbacks(els.favoritesGrid);
+  }
+
+  /* ---------------- Recent searches ---------------- */
+
+  function saveRecentQuery(query) {
+    var recent = readStore(QUERY_STORE, []);
+    if (!Array.isArray(recent)) recent = [];
+    recent = recent.filter(function (q) { return q.toLowerCase() !== query.toLowerCase(); });
+    recent.unshift(query);
+    writeStore(QUERY_STORE, recent.slice(0, 6));
+    renderRecentChips();
+  }
+
+  function renderRecentChips() {
+    var recent = readStore(QUERY_STORE, []);
+    if (!Array.isArray(recent) || !recent.length) return;
+    els.recentChips.innerHTML = recent.map(function (q) {
+      return '<button class="chip" type="button" data-query="' + escapeAttr(q) + '">' + escapeHtml(q) + '</button>';
+    }).join('');
+  }
+
+  /* ---------------- Helpers ---------------- */
+
+  function validPoster(url) {
     return url && url !== 'N/A' ? url : '';
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, function (ch) {
+  function validScore(value) {
+    return value && value !== 'N/A' ? value : '';
+  }
+
+  function splitList(value) {
+    if (!value || value === 'N/A') return [];
+    return value.split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
+  function starSvg() {
+    return '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.9 21.1 7.1 14.2l-5-4.9 6.9-1z"/></svg>';
+  }
+
+  function cssEscape(value) {
+    return String(value).replace(/["\\]/g, '\\$&');
+  }
+
+  function escapeHtml(value) {
+    return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
   }
 
-  function escapeAttr(str) { return escapeHtml(str); }
+  function escapeAttr(value) { return escapeHtml(value); }
 
-  /* ---------- Init ---------- */
-
-  renderFavourites();
-  showState('idle');
-
-  if (!getApiKey()) {
-    // Leave the idle screen up, but say what is needed.
-    els.idle.querySelector('p').textContent =
-      'This app needs a free OMDb API key. Add it in movie-config.js, or just run a search and paste it when asked.';
+  function bindPosterFallbacks(container) {
+    container.querySelectorAll('.movie-poster img').forEach(function (img) {
+      img.addEventListener('error', function () {
+        img.replaceWith(Object.assign(document.createElement('span'), {
+          className: 'poster-fallback',
+          textContent: 'No poster'
+        }));
+      });
+    });
   }
+
+  /* ---------------- Events ---------------- */
+
+  els.form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    runSearch(els.input.value);
+  });
+
+  els.genreChips.addEventListener('click', function (event) {
+    var chip = event.target.closest('[data-query]');
+    if (!chip) return;
+    els.genreChips.querySelectorAll('.genre-chip').forEach(function (c) { c.classList.remove('active'); });
+    chip.classList.add('active');
+    els.input.value = chip.getAttribute('data-query');
+    runSearch(els.input.value);
+  });
+
+  els.recentChips.addEventListener('click', function (event) {
+    var chip = event.target.closest('[data-query]');
+    if (!chip) return;
+    els.input.value = chip.getAttribute('data-query');
+    runSearch(els.input.value);
+  });
+
+  // One delegated handler serves both the results and favorites grids.
+  function onGridClick(event) {
+    var card = event.target.closest('.movie-card');
+    if (!card) return;
+    var action = event.target.closest('[data-action]');
+    var id = card.getAttribute('data-id');
+
+    if (action && action.getAttribute('data-action') === 'favorite') {
+      event.stopPropagation();
+      var movie = state.results.concat(state.favorites).filter(function (m) { return m.imdbID === id; })[0];
+      if (movie) toggleFavorite(movie);
+      return;
+    }
+    openDetails(id);
+  }
+
+  els.grid.addEventListener('click', onGridClick);
+  els.favoritesGrid.addEventListener('click', onGridClick);
+
+  // Keyboard access for the favourite toggle inside cards.
+  function onGridKeydown(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var toggle = event.target.closest('.favorite-toggle');
+    if (!toggle) return;
+    event.preventDefault();
+    toggle.click();
+  }
+
+  els.grid.addEventListener('keydown', onGridKeydown);
+  els.favoritesGrid.addEventListener('keydown', onGridKeydown);
+
+  els.detailFav.addEventListener('click', function () {
+    if (state.detail) toggleFavorite(state.detail);
+  });
+
+  els.detailBack.addEventListener('click', function () {
+    showView(state.results.length ? 'results' : 'home');
+  });
+
+  els.resultsBack.addEventListener('click', function () { showView('home'); });
+  els.favoritesBack.addEventListener('click', function () { showView('home'); });
+  els.favoritesDiscover.addEventListener('click', function () { showView('home'); });
+  els.notFoundBack.addEventListener('click', function () { showView('home'); els.input.focus(); });
+  els.retryBtn.addEventListener('click', function () {
+    if (state.query) runSearch(state.query); else showView('home');
+  });
+
+  els.navLinks.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      var target = link.getAttribute('data-view');
+      if (target === 'favorites') { renderFavorites(); showView('favorites'); }
+      else { showView('home'); }
+    });
+  });
+
+  /* ---------------- Init ---------------- */
+
+  renderRecentChips();
+  showView('home');
 })();
