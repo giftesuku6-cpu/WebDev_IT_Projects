@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Search Application</title>
+  <meta name="description" content="Search movies by title through the OMDb API and save your favourites. Built with the Fetch API, async/await and localStorage.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="movie.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-topbar">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <span class="app-badge">System 04</span>
+    </div>
+
+    <header class="hero">
+      <h1>Movie Search</h1>
+      <p>Search any film by title and pull the poster, rating and plot straight from OMDb.</p>
+    </header>
+
+    <form class="search-bar" id="searchForm" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <label for="searchInput" class="sr-only">Search movies by title</label>
+      <input type="search" id="searchInput" placeholder="Search a movie title, e.g. Inception" autocomplete="off" required>
+      <button type="submit" id="searchBtn">Search</button>
+    </form>
+
+    <div class="quick-tags" id="quickTags" aria-label="Example searches">
+      <button type="button" data-query="Inception">Inception</button>
+      <button type="button" data-query="The Dark Knight">The Dark Knight</button>
+      <button type="button" data-query="Interstellar">Interstellar</button>
+      <button type="button" data-query="Parasite">Parasite</button>
+      <button type="button" data-query="Gladiator">Gladiator</button>
+    </div>
+
+    <!-- Idle -->
+    <section class="state-panel" id="stateIdle">
+      <div class="state-icon" aria-hidden="true">🍿</div>
+      <h2>Search for a movie to get started</h2>
+      <p>Results show the poster, title, release year, rating and plot.</p>
+    </section>
+
+    <!-- Loading -->
+    <section class="loader hidden" id="stateLoading" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading movies…</p>
+    </section>
+
+    <!-- Not found -->
+    <section class="state-panel hidden" id="stateNotFound">
+      <div class="state-icon" aria-hidden="true">🔍</div>
+      <h2>Movie not found</h2>
+      <p id="notFoundReason">No results matched that title. Try a different spelling.</p>
+    </section>
+
+    <!-- Error -->
+    <section class="state-panel hidden" id="stateError">
+      <div class="state-icon" aria-hidden="true">⚠️</div>
+      <h2>Something went wrong</h2>
+      <p id="errorReason">Could not reach the movie database. Check your connection and try again.</p>
+      <button type="button" class="btn btn-ghost" id="retryBtn" style="margin-top:1rem;">Try again</button>
+    </section>
+
+    <!-- Detail -->
+    <article class="detail hidden" id="detailPanel" aria-live="polite">
+      <div class="detail-inner">
+        <div class="detail-poster" id="detailPoster"></div>
+        <div class="detail-body">
+          <div class="detail-top">
+            <div class="detail-title-row">
+              <h2 id="detailTitle">—</h2>
+              <button type="button" class="close-btn" id="detailClose" aria-label="Close details">✕</button>
+            </div>
+          </div>
+          <dl class="detail-facts">
+            <div class="fact"><dt>Year</dt><dd id="detailYear">—</dd></div>
+            <div class="fact"><dt>Rating</dt><dd class="gold" id="detailRating">—</dd></div>
+            <div class="fact"><dt>Runtime</dt><dd id="detailRuntime">—</dd></div>
+            <div class="fact"><dt>Genre</dt><dd id="detailGenre">—</dd></div>
+          </dl>
+          <p class="detail-plot" id="detailPlot">—</p>
+          <p class="detail-credits" id="detailDirector">Director: —</p>
+          <p class="detail-credits" id="detailCast">Cast: —</p>
+          <div class="detail-actions">
+            <button type="button" class="btn btn-fav" id="detailFav">♡ Save to favourites</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Results grid -->
+    <section class="hidden" id="resultsPanel" aria-live="polite">
+      <div class="results-head">
+        <h2 id="resultsTitle">Results</h2>
+        <p id="resultsCount"></p>
+      </div>
+      <div class="movie-grid" id="movieGrid"></div>
+    </section>
+
+    <!-- Favourites -->
+    <section class="fav-section" id="favSection">
+      <div class="fav-head">
+        <h2>⭐ Favourite movies</h2>
+        <span id="favCount">0 saved</span>
+      </div>
+      <div class="state-panel" id="favEmpty" style="padding:1.5rem 0;">
+        <p>No favourites yet — tap the heart on any movie to save it here.</p>
+      </div>
+      <div class="movie-grid hidden" id="favGrid"></div>
+    </section>
+  </div>
+
+  <script src="movie-config.js"></script>
+  <script src="movie-script.js"></script>
+</body>
+</html>

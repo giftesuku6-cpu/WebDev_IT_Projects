@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATM Simulation System</title>
+  <meta name="description" content="Simulate an ATM: log in with a PIN, check balance, withdraw, deposit and exit, with a running transaction history.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="atm-style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-topbar">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <span class="app-badge">System 02</span>
+    </div>
+
+    <div class="atm">
+      <div class="atm-brand">
+        <h1>KYDA BANK</h1>
+        <span class="atm-led" aria-hidden="true"></span>
+        <span>ATM &middot; 24/7</span>
+      </div>
+
+      <div class="screen">
+        <!-- 1. Welcome -->
+        <section id="viewWelcome" aria-labelledby="welcomeTitle">
+          <p class="eyebrow">Welcome</p>
+          <div class="welcome-mark" aria-hidden="true">💳</div>
+          <h2 id="welcomeTitle">Insert your card</h2>
+          <p>Enter your 4-digit PIN to access your account. This is a simulation &mdash; no real money moves.</p>
+          <div class="note">Demo card available:</div>
+          <div class="balance-block" style="margin: .5rem 0 1.1rem;">
+            <p class="balance-label">Card number</p>
+            <p class="balance-amount" style="font-size: 1.1rem;">•••• •••• •••• 4821</p>
+          </div>
+          <button type="button" class="screen-btn primary" id="startBtn">Insert card</button>
+        </section>
+
+        <!-- 2. PIN -->
+        <section id="viewPin" class="hidden" aria-labelledby="pinTitle">
+          <p class="eyebrow">Security</p>
+          <h2 id="pinTitle">Enter your PIN</h2>
+          <p>Use the keypad to enter the 4-digit PIN for card ending 4821.</p>
+          <div class="pin-dots" id="pinDots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="keypad" id="keypad" role="group" aria-label="PIN keypad">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" class="muted" data-key="clear" aria-label="Clear">C</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" class="action" data-key="enter" aria-label="Enter">↵</button>
+          </div>
+          <div class="feedback hidden" id="pinFeedback" role="status" aria-live="polite"></div>
+          <div class="note">Demo PIN: <strong>1234</strong> &middot; 3 attempts allowed</div>
+        </section>
+
+        <!-- 3. Menu -->
+        <section id="viewMenu" class="hidden" aria-labelledby="menuTitle">
+          <div class="account-bar">
+            <span id="cardLabel">CARD **** 4821</span>
+            <span id="sessionTimer">SESSION 02:00</span>
+          </div>
+          <p class="eyebrow">Main menu</p>
+          <h2 id="menuTitle">What would you like to do?</h2>
+          <div class="balance-block">
+            <p class="balance-label">Available balance</p>
+            <p class="balance-amount" id="menuBalance">₦0.00</p>
+          </div>
+          <nav class="menu" aria-label="ATM options">
+            <button type="button" data-view="viewBalance"><span class="ic" aria-hidden="true">👁️</span> Check balance</button>
+            <button type="button" data-view="viewWithdraw"><span class="ic" aria-hidden="true">💸</span> Withdraw cash</button>
+            <button type="button" data-view="viewDeposit"><span class="ic" aria-hidden="true">💵</span> Deposit cash</button>
+            <button type="button" data-action="exit" class="exit"><span class="ic" aria-hidden="true">⏻</span> Exit</button>
+          </nav>
+          <div class="spacer"></div>
+          <div class="screen-footer"><span>KYDA BANK</span><span id="menuDate"></span></div>
+        </section>
+
+        <!-- 4. Balance -->
+        <section id="viewBalance" class="hidden" aria-labelledby="balanceTitle">
+          <p class="eyebrow">Balance</p>
+          <h2 id="balanceTitle">Your account</h2>
+          <div class="balance-block">
+            <p class="balance-label">Available balance</p>
+            <p class="balance-amount" id="balanceAmount">₦0.00</p>
+          </div>
+          <p class="note" id="balanceNote">Last updated just now.</p>
+          <div class="spacer"></div>
+          <button type="button" class="screen-btn secondary" data-view="viewMenu">← Back to menu</button>
+        </section>
+
+        <!-- 5. Withdraw -->
+        <section id="viewWithdraw" class="hidden" aria-labelledby="withdrawTitle">
+          <p class="eyebrow">Withdraw</p>
+          <h2 id="withdrawTitle">How much cash?</h2>
+          <div class="amount-field">
+            <label for="withdrawAmount">Amount (₦)</label>
+            <input type="number" id="withdrawAmount" inputmode="numeric" min="0" step="100" placeholder="0">
+          </div>
+          <p class="note">Withdrawals must be in multiples of ₦100. Daily limit: ₦100,000.</p>
+          <div class="feedback hidden" id="withdrawFeedback" role="status" aria-live="polite"></div>
+          <button type="button" class="screen-btn primary" id="withdrawBtn">Withdraw</button>
+          <button type="button" class="screen-btn secondary" data-view="viewMenu">← Cancel</button>
+        </section>
+
+        <!-- 6. Deposit -->
+        <section id="viewDeposit" class="hidden" aria-labelledby="depositTitle">
+          <p class="eyebrow">Deposit</p>
+          <h2 id="depositTitle">How much are you depositing?</h2>
+          <div class="amount-field">
+            <label for="depositAmount">Amount (₦)</label>
+            <input type="number" id="depositAmount" inputmode="numeric" min="0" placeholder="0">
+          </div>
+          <p class="note">Deposits are credited instantly in this simulation. Minimum: ₦100.</p>
+          <div class="feedback hidden" id="depositFeedback" role="status" aria-live="polite"></div>
+          <button type="button" class="screen-btn primary" id="depositBtn">Deposit</button>
+          <button type="button" class="screen-btn secondary" data-view="viewMenu">← Cancel</button>
+        </section>
+
+        <!-- 7. Goodbye -->
+        <section id="viewGoodbye" class="hidden" aria-labelledby="goodbyeTitle">
+          <p class="eyebrow">Thank you</p>
+          <div class="welcome-mark" aria-hidden="true">👋</div>
+          <h2 id="goodbyeTitle">Card removed</h2>
+          <p>Your session has ended. Please take your card and receipt.</p>
+          <div class="note" id="goodbyeSummary"></div>
+          <div class="spacer"></div>
+          <button type="button" class="screen-btn primary" id="doneBtn">Start a new session</button>
+        </section>
+      </div>
+    </div>
+
+    <section class="log-panel" aria-labelledby="logTitle">
+      <div class="log-head">
+        <h3 id="logTitle">Transaction history</h3>
+        <button type="button" id="clearLogBtn">Clear log</button>
+      </div>
+      <ul class="log-list" id="logList"></ul>
+      <p class="log-empty hidden" id="logEmpty">No transactions yet this session.</p>
+    </section>
+  </div>
+
+  <script src="atm-script.js"></script>
+</body>
+</html>

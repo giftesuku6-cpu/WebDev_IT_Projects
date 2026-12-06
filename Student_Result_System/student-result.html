@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Result Processing System</title>
+  <meta name="description" content="Record student names and scores, calculate grades and pass/fail status, and see a class summary with the highest score.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="student-result.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-topbar">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <span class="app-badge">System 01</span>
+    </div>
+
+    <div class="app-title">
+      <h1>Student Result Processing System</h1>
+      <p>Add a student's name and score. Grades, pass/fail status and the class summary update instantly.</p>
+    </div>
+
+    <div class="layout">
+      <aside class="panel">
+        <h2 id="formTitle">Add a student</h2>
+        <form id="studentForm" novalidate>
+          <div class="field">
+            <label for="studentName">Student name</label>
+            <input type="text" id="studentName" name="studentName" placeholder="e.g. Ada Okafor" autocomplete="off" required>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="studentScore">Score (0&ndash;100)</label>
+              <input type="number" id="studentScore" name="studentScore" min="0" max="100" step="1" placeholder="0" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label for="passMark">Pass mark</label>
+              <input type="number" id="passMark" name="passMark" min="0" max="100" step="1" value="40" inputmode="numeric">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add student</button>
+            <button type="button" class="btn btn-outline btn-block hidden" id="cancelEdit">Cancel edit</button>
+          </div>
+          <div class="message" id="formMessage" role="status" aria-live="polite"></div>
+        </form>
+      </aside>
+
+      <section>
+        <div class="summary-grid">
+          <div class="stat">
+            <p class="stat-label">Students</p>
+            <p class="stat-value" id="statCount">0</p>
+            <p class="stat-sub">in this class</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Average</p>
+            <p class="stat-value brand" id="statAverage">&mdash;</p>
+            <p class="stat-sub">mean score</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Passed</p>
+            <p class="stat-value green" id="statPassed">0</p>
+            <p class="stat-sub" id="statPassedSub">above pass mark</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Failed</p>
+            <p class="stat-value red" id="statFailed">0</p>
+            <p class="stat-sub" id="statFailedSub">below pass mark</p>
+          </div>
+        </div>
+
+        <div class="top-banner hidden" id="topBanner">
+          <span class="cup" aria-hidden="true">🏆</span>
+          <p>Highest score: <strong id="topName">&mdash;</strong> with <strong id="topScore">&mdash;</strong> <span id="topExtra"></span></p>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <h2>Results</h2>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-outline" id="exportBtn">Export JSON</button>
+              <button type="button" class="btn btn-danger" id="clearBtn">Clear all</button>
+            </div>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">🎓</div>
+            <p><strong>No students yet.</strong></p>
+            <p>Add the first student using the form to see the summary and table fill up.</p>
+          </div>
+
+          <table id="resultsTable" class="hidden">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Name</th>
+                <th scope="col">Score</th>
+                <th scope="col">Grade</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="student-result-script.js"></script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Development Assignment — Interactive Web Systems</title>
+  <meta name="description" content="Four interactive web applications built with HTML5, CSS3 and JavaScript: Student Result Processing, ATM Simulation, Inventory Management and Movie Search.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">WD</span>
+        <span class="brand-text">Web Dev Assignment</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav">
+        <span class="sr-only">Toggle navigation</span>
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="siteNav" aria-label="Main navigation">
+        <a href="#projects">Projects</a>
+        <a href="#about">About</a>
+        <a href="#tech">Tech</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">HTML5 · CSS3 · JavaScript</p>
+          <h1>Four working systems, built from scratch.</h1>
+          <p class="lead">
+            A web development assignment presented as four self-contained applications:
+            student result processing, an ATM simulator, an inventory manager and a movie
+            search app powered by a public API.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#projects">Explore the projects</a>
+            <a class="btn btn-ghost" href="https://github.com/" id="repoLink" hidden>View on GitHub</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Projects</dt><dd>04</dd></div>
+            <div><dt>Dependencies</dt><dd>0</dd></div>
+            <div><dt>Storage</dt><dd>Local</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="mock window">
+            <div class="mock-bar"><i></i><i></i><i></i></div>
+            <div class="mock-body">
+              <div class="mock-row">
+                <span class="mock-pill">STUDENT RESULTS</span>
+                <span class="mock-dot"></span>
+              </div>
+              <div class="mock-line w-70"></div>
+              <div class="mock-line w-40"></div>
+              <div class="mock-table">
+                <div class="mock-tr"><span></span><b class="good">A</b></div>
+                <div class="mock-tr"><span></span><b class="good">B</b></div>
+                <div class="mock-tr"><span></span><b class="bad">F</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="mock card-float">
+            <p class="mock-label">ATM BALANCE</p>
+            <p class="mock-amount">₦ 42,500.00</p>
+            <div class="mock-actions"><span>Withdraw</span><span>Deposit</span></div>
+          </div>
+          <div class="mock card-float-2">
+            <div class="mock-poster"></div>
+            <div>
+              <p class="mock-title">Night Train</p>
+              <p class="mock-sub">2021 · ★ 7.8</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="projects">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">The projects</p>
+          <h2>Pick a system and use it</h2>
+          <p>Every app stores its data in your browser, so what you enter is still there when you come back.</p>
+        </div>
+
+        <div class="project-grid">
+          <article class="project-card">
+            <div class="project-preview preview-results">
+              <span class="preview-tag">System 01</span>
+              <div class="preview-bars">
+                <div><span>Ada</span><i style="--w:92%"></i><b>A</b></div>
+                <div><span>Tunde</span><i style="--w:71%"></i><b>B</b></div>
+                <div><span>Zainab</span><i style="--w:38%"></i><b>F</b></div>
+              </div>
+            </div>
+            <div class="project-body">
+              <h3>Student Result Processing</h3>
+              <p>Record names and scores, calculate grades automatically, flag pass or fail, and see a class summary with the highest scorer.</p>
+              <ul class="feature-list">
+                <li>Grade + pass/fail engine</li>
+                <li>Class average and top student</li>
+                <li>Saved to localStorage</li>
+              </ul>
+              <a class="btn btn-card" href="Student_Result_System/student-result.html">Launch app <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <div class="project-preview preview-atm">
+              <span class="preview-tag">System 02</span>
+              <div class="preview-terminal">
+                <p>&gt; ENTER PIN</p>
+                <p class="dim">••••</p>
+                <p class="ok">✓ ACCESS GRANTED</p>
+                <p class="dim">Withdraw · Deposit · Balance</p>
+              </div>
+            </div>
+            <div class="project-body">
+              <h3>ATM Simulation</h3>
+              <p>A working cash machine: PIN login, balance check, withdrawals with validation, deposits, and a running transaction history.</p>
+              <ul class="feature-list">
+                <li>PIN-protected session</li>
+                <li>Insufficient-funds checks</li>
+                <li>Transaction log</li>
+              </ul>
+              <a class="btn btn-card" href="ATM_Simulation_System/atm.html">Launch app <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <div class="project-preview preview-inventory">
+              <span class="preview-tag">System 03</span>
+              <div class="preview-stock">
+                <div class="stock-row"><i class="box"></i><span></span><b>₦ 2,400</b></div>
+                <div class="stock-row"><i class="box alt"></i><span></span><b>₦ 1,150</b></div>
+                <div class="stock-row"><i class="box"></i><span></span><b>₦ 6,800</b></div>
+              </div>
+            </div>
+            <div class="project-body">
+              <h3>Inventory Management</h3>
+              <p>Track the products in a store: add stock, view the full table, search by name, and always know how many products and units you hold.</p>
+              <ul class="feature-list">
+                <li>Add, edit and delete products</li>
+                <li>Live search and counts</li>
+                <li>Low-stock and total-value alerts</li>
+              </ul>
+              <a class="btn btn-card" href="Inventory_Management_System/inventory.html">Launch app <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+
+          <article class="project-card">
+            <div class="project-preview preview-movies">
+              <span class="preview-tag">System 04</span>
+              <div class="preview-search">
+                <div class="search-field"><span></span><i></i></div>
+                <div class="movie-grid">
+                  <div class="movie-tile"></div>
+                  <div class="movie-tile alt"></div>
+                  <div class="movie-tile alt2"></div>
+                </div>
+              </div>
+            </div>
+            <div class="project-body">
+              <h3>Movie Search Application</h3>
+              <p>Search any film through the OMDb API and get the poster, title, year, rating and plot — with favourites saved between visits.</p>
+              <ul class="feature-list">
+                <li>Fetch API + async/await</li>
+                <li>Loading and not-found states</li>
+                <li>Favourites in localStorage</li>
+              </ul>
+              <a class="btn btn-card" href="Movie_Search_Application/index.html">Launch app <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="about">
+      <div class="container about-grid">
+        <div>
+          <p class="eyebrow">About the build</p>
+          <h2>No frameworks, no shortcuts</h2>
+          <p>
+            Each application is plain HTML, CSS and JavaScript. No build tools, no packages,
+            no backend — the whole thing runs from static files and can be hosted on GitHub Pages.
+          </p>
+        </div>
+        <div class="about-points">
+          <div class="about-point">
+            <span class="num">01</span>
+            <div>
+              <h3>Separate, self-contained folders</h3>
+              <p>Each system has its own HTML, CSS and JS, so it can be opened, marked and reused on its own.</p>
+            </div>
+          </div>
+          <div class="about-point">
+            <span class="num">02</span>
+            <div>
+              <h3>Real state, not fake screens</h3>
+              <p>Everything you do persists through localStorage and survives a page refresh.</p>
+            </div>
+          </div>
+          <div class="about-point">
+            <span class="num">03</span>
+            <div>
+              <h3>Accessible by default</h3>
+              <p>Labelled inputs, keyboard-friendly controls, visible focus states and reduced-motion support.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tech">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Concepts covered</p>
+          <h2>What each project demonstrates</h2>
+        </div>
+        <div class="tech-grid">
+          <div class="tech-card"><h3>DOM manipulation</h3><p>Every table, card and message on screen is built with JavaScript from live data.</p></div>
+          <div class="tech-card"><h3>Data validation</h3><p>Scores, amounts and form fields are checked before anything is stored.</p></div>
+          <div class="tech-card"><h3>Fetch API</h3><p>The movie app calls OMDb over HTTP with async/await and handles every response state.</p></div>
+          <div class="tech-card"><h3>Promises</h3><p>Network requests are wrapped so loading, success and failure are all explicit.</p></div>
+          <div class="tech-card"><h3>localStorage</h3><p>Results, cash, stock and favourites all persist between browser sessions.</p></div>
+          <div class="tech-card"><h3>JSON</h3><p>API responses and saved data are parsed and validated as JSON before use.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Web Development Assignment — <span id="year">2026</span></p>
+      <p class="footer-note">Built with HTML5, CSS3 and JavaScript.</p>
+    </div>
+  </footer>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Management System</title>
+  <meta name="description" content="Track store products: add, view, search and count products, with low-stock alerts and total stock value.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="inventory.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-topbar">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <span class="app-badge">System 03</span>
+    </div>
+
+    <div class="app-title">
+      <h1>Inventory Management System</h1>
+      <p>Add products, view your stock, search by name, and keep an eye on counts and totals.</p>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat">
+        <p class="stat-label">Products</p>
+        <p class="stat-value brand" id="statProducts">0</p>
+        <p class="stat-sub" id="statProductsSub">in the catalogue</p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Total units</p>
+        <p class="stat-value" id="statUnits">0</p>
+        <p class="stat-sub">sum of all quantities</p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Stock value</p>
+        <p class="stat-value green" id="statValue">₦0.00</p>
+        <p class="stat-sub">price &times; quantity</p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Low stock</p>
+        <p class="stat-value amber" id="statLow">0</p>
+        <p class="stat-sub">under 5 units</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="panel">
+        <h2 id="formTitle">Add a product</h2>
+        <form id="productForm" novalidate>
+          <div class="field">
+            <label for="productName">Product name</label>
+            <input type="text" id="productName" placeholder="e.g. Bottled water (50cl)" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="productCategory">Category</label>
+            <select id="productCategory">
+              <option value="Beverages">Beverages</option>
+              <option value="Food">Food</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Household">Household</option>
+              <option value="Stationery">Stationery</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="productPrice">Price (₦)</label>
+              <input type="number" id="productPrice" min="0" step="0.01" placeholder="0.00" inputmode="decimal" required>
+            </div>
+            <div class="field">
+              <label for="productQty">Quantity</label>
+              <input type="number" id="productQty" min="0" step="1" placeholder="0" inputmode="numeric" required>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add product</button>
+            <button type="button" class="btn btn-outline btn-block hidden" id="cancelEdit">Cancel edit</button>
+          </div>
+          <div class="message" id="formMessage" role="status" aria-live="polite"></div>
+        </form>
+      </aside>
+
+      <section>
+        <div class="table-toolbar">
+          <label class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <span class="sr-only">Search products</span>
+            <input type="search" id="searchInput" placeholder="Search products by name…" autocomplete="off">
+          </label>
+          <div class="toolbar-right">
+            <select class="filter-select" id="categoryFilter" aria-label="Filter by category">
+              <option value="">All categories</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Food">Food</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Household">Household</option>
+              <option value="Stationery">Stationery</option>
+              <option value="Other">Other</option>
+            </select>
+            <button type="button" class="btn btn-outline" id="exportBtn">Export JSON</button>
+            <button type="button" class="btn btn-danger" id="clearBtn">Clear all</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">📦</div>
+            <p><strong>No products yet.</strong></p>
+            <p>Add your first product to start tracking stock.</p>
+          </div>
+
+          <table id="productTable" class="hidden">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col" class="col-cat">Category</th>
+                <th scope="col" style="text-align:right;">Price</th>
+                <th scope="col" style="text-align:right;">Qty</th>
+                <th scope="col" style="text-align:right;">Value</th>
+                <th scope="col" class="col-added">Added</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="productBody"></tbody>
+          </table>
+        </div>
+        <p class="message" id="searchMessage" style="margin-top:.8rem;"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal">
+      <h2 id="editTitle">Edit product</h2>
+      <form id="editForm" novalidate>
+        <div class="field">
+          <label for="editName">Product name</label>
+          <input type="text" id="editName" required>
+        </div>
+        <div class="field">
+          <label for="editCategory">Category</label>
+          <select id="editCategory">
+            <option value="Beverages">Beverages</option>
+            <option value="Food">Food</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Household">Household</option>
+            <option value="Stationery">Stationery</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="editPrice">Price (₦)</label>
+            <input type="number" id="editPrice" min="0" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="editQty">Quantity</label>
+            <input type="number" id="editQty" min="0" step="1" required>
+          </div>
+        </div>
+        <div class="message" id="editMessage" role="status" aria-live="polite"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="editCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="inventory.js"></script>
+</body>
+</html>
