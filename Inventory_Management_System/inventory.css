@@ -64,6 +64,7 @@ a { color: var(--brand); }
 .stat-sub { font-size: .72rem; color: var(--muted); margin: .15rem 0 0; }
 
 .layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.25rem; align-items: start; }
+.layout > * { min-width: 0; }
 
 .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.35rem; }
 .panel h2 { font-size: .95rem; margin: 0 0 1rem; }
@@ -110,7 +111,7 @@ a { color: var(--brand); }
   border: 1px solid var(--line); background: #fff; color: var(--ink-soft); cursor: pointer;
 }
 
-.table-wrap { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.table-wrap { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 thead th {
   text-align: left; font-size: .72rem; font-weight: 700; text-transform: uppercase;
@@ -167,7 +168,7 @@ td.actions { text-align: right; white-space: nowrap; }
 }
 
 @media (max-width: 600px) {
-  .app-shell { width: 100% - 1.25rem; padding-top: 1.25rem; }
+  .app-shell { width: calc(100% - 1.25rem); padding-top: 1.25rem; }
   .col-cat, .col-added { display: none; }
   thead th, tbody td { padding-inline: .7rem; }
   .search-box { max-width: none; }
