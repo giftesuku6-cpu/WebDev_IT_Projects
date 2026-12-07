@@ -6,9 +6,9 @@ GitHub Pages.
 
 | # | Project | What it does |
 |---|---------|--------------|
-| 01 | [Student Result Processing](Student_Result_System/student-result.html) | Records names and scores, calculates grades and pass/fail, shows a class summary and the highest score |
-| 02 | [ATM Simulation](ATM_Simulation_System/atm.html) | PIN login, balance check, withdrawal, deposit and exit with a transaction history |
-| 03 | [Inventory Management](Inventory_Management_System/inventory.html) | Add, view, search, edit and delete products, with live counts and stock value |
+| 01 | [Student Result Processing](Student_Result_ATM_Inventory/Student_Result_System/student-result.html) | Records names and scores, calculates grades and pass/fail, shows a class summary and the highest score |
+| 02 | [ATM Simulation](Student_Result_ATM_Inventory/ATM_Simulation_System/atm.html) | PIN login, balance check, withdrawal, deposit and exit with a transaction history |
+| 03 | [Inventory Management](Student_Result_ATM_Inventory/Inventory_Management_System/inventory.html) | Add, view, search, edit and delete products, with live counts and stock value |
 | 04 | [Movie Search](Movie_Search_Application/index.html) | Searches OMDb by title and shows poster, year, rating and plot, with saved favourites |
 
 ## Running it
@@ -43,19 +43,20 @@ to you), then either:
 ├── css/style.css                   Landing page styles
 ├── js/script.js                    Landing page behaviour
 ├── assets/                         Favicon
-├── Student_Result_System/
-│   ├── student-result.html
-│   ├── student-result.css
-│   └── student-result-script.js
-├── ATM_Simulation_System/
-│   ├── atm.html
-│   ├── atm-style.css
-│   └── atm-script.js
-├── Inventory_Management_System/
-│   ├── inventory.html
-│   ├── inventory.css
-│   └── inventory.js
-└── Movie_Search_Application/
+├── Student_Result_ATM_Inventory/   Assignment 1 — the three systems
+│   ├── Student_Result_System/
+│   │   ├── student-result.html
+│   │   ├── student-result.css
+│   │   └── student-result-script.js
+│   ├── ATM_Simulation_System/
+│   │   ├── atm.html
+│   │   ├── atm-style.css
+│   │   └── atm-script.js
+│   └── Inventory_Management_System/
+│       ├── inventory.html
+│       ├── inventory.css
+│       └── inventory.js
+└── Movie_Search_Application/       Assignment 2 — movie search
     ├── index.html
     ├── movie.css
     ├── movie-config.js
